@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pro Trainer Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1724;
+      --card: #1e293b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --border: rgba(255,255,255,0.05);
+    }
+
+    * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
+    
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      /* iOS Safe Area fix */
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* --- Quote Banner --- */
+    .quote-banner {
+      background: linear-gradient(90deg, #0f1724, #1e293b);
+      color: var(--accent);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      font-style: italic;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* --- Layout --- */
+    .app-container {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 0;
+      overflow: hidden; 
+    }
+
+    /* --- Sidebar (Clients) --- */
+    .sidebar {
+      background: #111827;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sidebar-title { font-weight: 700; font-size: 16px; letter-spacing: 0.5px; }
+    .client-list { flex: 1; overflow-y: auto; padding: 10px; }
+    
+    .client-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      margin-bottom: 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+      border: 1px solid transparent;
+    }
+    .client-row:hover { background: rgba(255,255,255,0.03); }
+    .client-row.active { background: rgba(14, 165, 233, 0.1); border-color: rgba(14, 165, 233, 0.3); }
+
+    .avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: white; flex-shrink: 0;
+    }
+
+    .client-info { flex: 1; overflow: hidden; }
+    .client-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .client-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* --- Main Content (Details) --- */
+    .main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      position: relative;
+    }
+    
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 20px;
+    }
+
+    .detail-view {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .detail-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 36, 0.95);
+    }
+    
+    .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; }
+    .big-name { font-size: 24px; font-weight: 800; margin: 0; }
+    .tags { display: flex; gap: 8px; margin-top: 8px; color: var(--text-muted); font-size: 13px; }
+    .tag-bubble { background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 6px; }
+
+    .notes-box {
+      background: rgba(0,0,0,0.2);
+      padding: 10px;
+      border-radius: 6px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .health-box {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .actions-bar { margin-top: 15px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .session-list-container { flex: 1; overflow-y: auto; padding: 20px; }
+    .session-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .session-info h4 { margin: 0 0 4px 0; font-size: 16px; }
+    .session-meta { font-size: 12px; color: var(--text-muted); }
+    .badge-done { background: var(--success); color: #000; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; margin-left: 8px; }
+
+    /* --- Buttons & Inputs --- */
+    button {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: white;
+      padding: 10px 14px; /* Larger touch target */
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    button:hover { background: rgba(255,255,255,0.1); }
+    button.primary { background: var(--accent); border-color: var(--accent); }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    button.danger:hover { background: rgba(239, 68, 68, 0.3); }
+    button.export { background: linear-gradient(135deg, #10b981, #059669); border:none; }
+    
+    input, textarea, select {
+      width: 100%;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      color: white;
+      padding: 10px;
+      border-radius: 6px;
+      font-family: inherit;
+      direction: ltr; 
+      -webkit-appearance: none; /* iOS fix */
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+
+    /* --- Modal --- */
+    .modal-backdrop {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(2px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal {
+      background: #1e293b;
+      width: 100%; max-width: 600px;
+      max-height: 90vh;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header { padding: 15px 20px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 18px; }
+    .modal-body { padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .modal-footer { padding: 15px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* --- Form Elements --- */
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    
+    .ex-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .ex-row input { flex: 1; min-width: 0; }
+    .ex-row .short { width: 60px; flex: none; text-align: center; }
+
+    /* --- Mobile Responsive --- */
+    @media (max-width: 768px) {
+      .app-container { grid-template-columns: 1fr; }
+      .app-container.show-detail .sidebar { display: none; }
+      .app-container:not(.show-detail) .main { display: none; }
+      .main { height: 100vh; }
+      .mobile-back { display: inline-block; margin-right: 10px; padding: 4px 8px; background: rgba(255,255,255,0.1); border-radius: 4px; }
+    }
+    @media (min-width: 769px) {
+      .mobile-back { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="quoteDisplay" class="quote-banner">Loading Motivation...</div>
+
+<div id="app" class="app-container">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">WORKOUT PLANNER</div>
+      <button onclick="app.openAddClientModal()" class="primary" style="padding:4px 8px; font-size:18px;">+</button>
+    </div>
+    <div id="clientList" class="client-list"></div>
+    <div style="padding:10px; border-top:1px solid var(--border); text-align:center;">
+      <button onclick="app.exportAllData()" style="width:100%">Backup All Data</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="emptyState" class="empty-state">
+      <div style="font-size:40px; margin-bottom:10px;">💪</div>
+      <h3>Select a Client</h3>
+      <p>Choose a client from the sidebar to manage their workouts.</p>
+    </div>
+
+    <div id="detailView" class="detail-view" style="display:none;">
+      <div class="detail-header">
+        <div class="header-top">
+          <div style="display:flex; align-items:center;">
+            <div class="mobile-back" onclick="app.closeDetailView()">←</div>
+            <div>
+              <h1 id="dName" class="big-name">Client Name</h1>
+              <div class="tags">
+                <span id="dAge" class="tag-bubble">Age: -</span>
+                <span id="dWeight" class="tag-bubble">Weight: -</span>
+                <span id="dGoal" class="tag-bubble">Goal: -</span>
+              </div>
+            </div>
+          </div>
+          <div class="avatar" id="dAvatar" style="width:50px; height:50px; font-size:20px;">A</div>
+        </div>
+        
+        <div id="dHealth" class="notes-box health-box" style="display:none; margin-top: 12px;"></div>
+        <div id="dNotes" class="notes-box" style="display:none;"></div>
+
+        <div class="actions-bar">
+          <button onclick="app.openAddSessionModal()" class="primary">New Session</button>
+          <button onclick="app.printClientReport()" class="export">Generate PDF Report</button>
+          <button onclick="app.deleteCurrentClient()" class="danger">Delete Client</button>
+        </div>
+      </div>
+
+      <div class="session-list-container">
+        <div style="margin-bottom:10px; color:var(--text-muted); font-size:12px; text-transform:uppercase; letter-spacing:1px;">Recent Sessions</div>
+        <div id="sessionList"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="modalBackdrop" class="modal-backdrop">
+  <div id="modalContent" class="modal"></div>
+</div>
+
+<script>
+/**
+ * WORKOUT PLANNER PRO - iOS & Android Viewer Fixed
+ * Includes "Safe Storage" to prevent crash on file:// protocol
+ */
+
+const STORAGE_KEY_CLIENTS = 'wp_clients_v4';
+const STORAGE_KEY_SESSIONS = 'wp_sessions_v4';
+
+// --- SAFE STORAGE WRAPPER ---
+// This prevents the app from crashing if localStorage is blocked
+const SafeStore = {
+  get: (key) => {
+    try { return localStorage.getItem(key); }
+    catch(e) { console.warn('Storage blocked'); return null; }
+  },
+  set: (key, val) => {
+    try { localStorage.setItem(key, val); }
+    catch(e) { console.warn('Storage blocked'); }
+  }
+};
+
+const QUOTES = [
+  "The only bad workout is the one that didn't happen.",
+  "Your body can stand almost anything. It’s your mind that you have to convince.",
+  "Success starts with self-discipline.",
+  "Don't limit your challenges. Challenge your limits.",
+  "Transformation is a process, not an event.",
+  "Sweat is just fat crying.",
+  "Small progress is still progress.",
+  "The hard part isn't getting your body in shape. The hard part is getting your mind in shape.",
+  "Discipline is doing what needs to be done, even if you don't want to do it.",
+  "Strength does not come from physical capacity. It comes from an indomitable will.",
+  "Focus on your goal. Don't look in any direction but ahead.",
+  "Make yourself proud."
+];
+
+// Utilities
+const uid = () => Date.now().toString(36) + Math.random().toString(36).substr(2);
+const el = (id) => document.getElementById(id);
+const escapeHtml = (str) => {
+  if(!str) return '';
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+};
+
+const app = {
+  data: {
+    clients: [],
+    sessions: [],
+    selectedClientId: null,
+    currentQuote: ""
+  },
+
+  init() {
+    this.loadData();
+    this.setDailyQuote();
+    this.renderClientList();
+    
+    // Global Event for Modal Close
+    el('modalBackdrop').addEventListener('click', (e) => {
+      if(e.target === el('modalBackdrop')) this.closeModal();
+    });
+  },
+
+  setDailyQuote() {
+    try {
+      const idx = Math.floor(Math.random() * QUOTES.length);
+      this.data.currentQuote = QUOTES[idx];
+      const qEl = el('quoteDisplay');
+      if(qEl) qEl.textContent = `"${this.data.currentQuote}"`;
+    } catch(e) {
+      console.error("Quote error", e);
+    }
+  },
+
+  loadData() {
+    try {
+      const rawClients = SafeStore.get(STORAGE_KEY_CLIENTS);
+      const rawSessions = SafeStore.get(STORAGE_KEY_SESSIONS);
+      
+      this.data.clients = rawClients ? JSON.parse(rawClients) : [];
+      this.data.sessions = rawSessions ? JSON.parse(rawSessions) : [];
+    } catch(e) {
+      console.error("Data load error", e);
+      this.data.clients = [];
+      this.data.sessions = [];
+    }
+  },
+
+  saveData() {
+    SafeStore.set(STORAGE_KEY_CLIENTS, JSON.stringify(this.data.clients));
+    SafeStore.set(STORAGE_KEY_SESSIONS, JSON.stringify(this.data.sessions));
+  },
+
+  // --- RENDERING ---
+
+  renderClientList() {
+    const list = el('clientList');
+    list.innerHTML = '';
+    
+    if(this.data.clients.length === 0) {
+      list.innerHTML = '<div style="padding:15px; color:var(--text-muted); text-align:center;">No clients yet.<br>Click + to add one.</div>';
+      return;
+    }
+
+    this.data.clients.forEach(c => {
+      const row = document.createElement('div');
+      row.className = `client-row ${this.data.selectedClientId === c.id ? 'active' : ''}`;
+      row.onclick = () => this.selectClient(c.id);
+      
+      row.innerHTML = `
+        <div class="avatar">${c.name.charAt(0).toUpperCase()}</div>
+        <div class="client-info">
+          <div class="client-name">${escapeHtml(c.name)}</div>
+          <div class="client-meta">${c.goal ? escapeHtml(c.goal) : 'No Goal Set'}</div>
+        </div>
+      `;
+      list.appendChild(row);
+    });
+  },
+
+  selectClient(id) {
+    this.data.selectedClientId = id;
+    this.renderClientList();
+    this.renderDetailView();
+    el('app').classList.add('show-detail');
+  },
+
+  closeDetailView() {
+    el('app').classList.remove('show-detail');
+  },
+
+  renderDetailView() {
+    const client = this.data.clients.find(c => c.id === this.data.selectedClientId);
+    if (!client) {
+      el('emptyState').style.display = 'flex';
+      el('detailView').style.display = 'none';
+      return;
+    }
+
+    el('emptyState').style.display = 'none';
+    el('detailView').style.display = 'flex';
+
+    el('dName').textContent = client.name;
+    el('dAvatar').textContent = client.name.charAt(0).toUpperCase();
+    el('dAge').textContent = client.age ? `Age: ${client.age}` : 'Age: N/A';
+    el('dWeight').textContent = client.weight ? `${client.weight}kg` : 'Weight: N/A';
+    el('dGoal').textContent = client.goal || 'No Goal';
+    
+    const dNotes = el('dNotes');
+    if (client.notes) {
+      dNotes.textContent = client.notes;
+      dNotes.style.display = 'block';
+    } else {
+      dNotes.style.display = 'none';
+    }
+
+    const dHealth = el('dHealth');
+    if (client.health) {
+      dHealth.innerHTML = `<strong>⚠️ Health Conditions:</strong><br>${escapeHtml(client.health)}`;
+      dHealth.style.display = 'block';
+    } else {
+      dHealth.style.display = 'none';
+    }
+
+    const clientSessions = this.data.sessions
+      .filter(s => s.clientId === client.id)
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const sList = el('sessionList');
+    sList.innerHTML = '';
+
+    if(clientSessions.length === 0) {
+      sList.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted);">No sessions recorded.</div>';
+      return;
+    }
+
+    clientSessions.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'session-card';
+      const badge = s.done ? '<span class="badge-done">DONE</span>' : '';
+      const exCount = s.exercises ? s.exercises.length : 0;
+      
+      card.innerHTML = `
+        <div class="session-info">
+          <h4>${escapeHtml(s.title)}${badge}</h4>
+          <div class="session-meta">${s.date} • ${exCount} Exercises</div>
+        </div>
+        <div>
+          <button onclick="app.viewSession('${s.id}')">Open</button>
+        </div>
+      `;
+      sList.appendChild(card);
+    });
+  },
+
+  // --- ACTIONS ---
+
+  deleteCurrentClient() {
+    if(!confirm("Are you sure? This will delete the client and ALL their sessions permanently.")) return;
+    
+    const id = this.data.selectedClientId;
+    this.data.clients = this.data.clients.filter(c => c.id !== id);
+    this.data.sessions = this.data.sessions.filter(s => s.clientId !== id);
+    this.data.selectedClientId = null;
+    
+    this.saveData();
+    this.renderClientList();
+    this.renderDetailView();
+    this.closeDetailView();
+  },
+
+  // --- MODALS ---
+
+  showModal(html) {
+    el('modalContent').innerHTML = html;
+    el('modalBackdrop').style.display = 'flex';
+  },
+
+  closeModal() {
+    el('modalBackdrop').style.display = 'none';
+    el('modalContent').innerHTML = '';
+  },
+
+  openAddClientModal() {
+    this.showModal(`
+      <div class="modal-header">Add New Client</div>
+      <div class="modal-body">
+        <div class="form-group"><label>Name</label><input id="inpName" placeholder="John Doe"></div>
+        <div class="form-group"><label>Age</label><input id="inpAge" type="number" placeholder="30"></div>
+        <div class="form-group"><label>Weight (kg)</label><input id="inpWeight" placeholder="75"></div>
+        <div class="form-group"><label>Goal</label><input id="inpGoal" placeholder="Hypertrophy"></div>
+        <div class="form-group" style="color:#fca5a5;"><label style="color:#fca5a5;">Health Conditions (Optional)</label><textarea id="inpHealth" rows="2" placeholder="e.g. Knee injury, asthma..."></textarea></div>
+        <div class="form-group"><label>Notes</label><textarea id="inpNotes" rows="3"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="app.closeModal()">Cancel</button>
+        <button class="primary" onclick="app.saveNewClient()">Save Client</button>
+      </div>
+    `);
+    // Safe focus attempt
+    setTimeout(() => { try { el('inpName').focus(); } catch(e){} }, 100);
+  },
+
+  saveNewClient() {
+    const name = el('inpName').value.trim();
+    if(!name) return alert("Name is required");
+
+    const newClient = {
+      id: uid(),
+      name: name,
+      age: el('inpAge').value,
+      weight: el('inpWeight').value,
+      goal: el('inpGoal').value,
+      health: el('inpHealth').value,
+      notes: el('inpNotes').value,
+      created: new Date().toISOString()
+    };
+
+    this.data.clients.push(newClient);
+    this.saveData();
+    this.closeModal();
+    this.selectClient(newClient.id);
+  },
+
+  openAddSessionModal() {
+    const today = new Date().toISOString().split('T')[0];
+    this.showModal(`
+      <div class="modal-header">New Session</div>
+      <div class="modal-body">
+        <div class="form-group"><label>Title</label><input id="sesTitle" placeholder="e.g. Leg Day"></div>
+        <div class="form-group"><label>Date</label><input id="sesDate" type="date" value="${today}"></div>
+        
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <label>Exercises</label>
+          <button onclick="app.addExerciseRow()" style="font-size:11px;">+ Add Exercise</button>
+        </div>
+        <div id="exerciseList"></div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="app.closeModal()">Cancel</button>
+        <button class="primary" onclick="app.saveNewSession()">Save Session</button>
+      </div>
+    `);
+    this.addExerciseRow();
+  },
+
+  addExerciseRow(data = {}) {
+    const container = el('exerciseList');
+    const div = document.createElement('div');
+    div.className = 'ex-row';
+    div.innerHTML = `
+      <input class="ex-name" placeholder="Exercise Name" value="${data.name || ''}">
+      <input class="short ex-sets" placeholder="Sets" value="${data.sets || ''}">
+      <input class="short ex-reps" placeholder="Reps" value="${data.reps || ''}">
+      <input class="short ex-rpe" placeholder="RPE" value="${data.rpe || ''}">
+      <button class="danger" onclick="this.parentElement.remove()" style="padding: 10px;">&times;</button>
+    `;
+    container.appendChild(div);
+  },
+
+  saveNewSession() {
+    const title = el('sesTitle').value.trim();
+    if(!title) return alert("Session title is required");
+
+    const rows = document.querySelectorAll('#exerciseList .ex-row');
+    const exercises = [];
+    rows.forEach(row => {
+      const name = row.querySelector('.ex-name').value.trim();
+      if(name) {
+        exercises.push({
+          name: name,
+          sets: row.querySelector('.ex-sets').value,
+          reps: row.querySelector('.ex-reps').value,
+          rpe: row.querySelector('.ex-rpe').value
+        });
+      }
+    });
+
+    const newSession = {
+      id: uid(),
+      clientId: this.data.selectedClientId,
+      title: title,
+      date: el('sesDate').value,
+      exercises: exercises,
+      done: false
+    };
+
+    this.data.sessions.push(newSession);
+    this.saveData();
+    this.renderDetailView();
+    this.closeModal();
+  },
+
+  viewSession(sessionId) {
+    const session = this.data.sessions.find(s => s.id === sessionId);
+    if(!session) return;
+
+    let exHtml = session.exercises.map(e => `
+      <div style="background:rgba(255,255,255,0.03); padding:8px; margin-bottom:4px; border-radius:4px;">
+        <strong>${escapeHtml(e.name)}</strong>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+           Sets: ${e.sets} | Reps: ${e.reps} | RPE: ${e.rpe}
+        </div>
+      </div>
+    `).join('');
+
+    if(!exHtml) exHtml = '<div style="color:gray">No exercises logged.</div>';
+
+    this.showModal(`
+      <div class="modal-header">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span>${escapeHtml(session.title)}</span>
+          ${session.done ? '<span class="badge-done">Completed</span>' : ''}
+        </div>
+        <div style="font-size:12px; color:var(--text-muted); font-weight:400; margin-top:4px;">${session.date}</div>
+      </div>
+      <div class="modal-body">
+        ${exHtml}
+      </div>
+      <div class="modal-footer">
+        <button class="danger" onclick="app.deleteSession('${session.id}')">Delete</button>
+        ${!session.done ? `<button class="primary" onclick="app.markSessionDone('${session.id}')">Mark Complete</button>` : ''}
+        <button onclick="app.closeModal()">Close</button>
+      </div>
+    `);
+  },
+
+  markSessionDone(id) {
+    const s = this.data.sessions.find(x => x.id === id);
+    if(s) {
+      s.done = true;
+      this.saveData();
+      this.renderDetailView();
+      this.viewSession(id);
+    }
+  },
+
+  deleteSession(id) {
+    if(!confirm("Delete this session?")) return;
+    this.data.sessions = this.data.sessions.filter(s => s.id !== id);
+    this.saveData();
+    this.renderDetailView();
+    this.closeModal();
+  },
+
+  // --- EXPORT & REPORT ---
+  
+  exportAllData() {
+    const str = JSON.stringify(this.data, null, 2);
+    this.downloadFile(str, 'workout-backup.json', 'application/json');
+  },
+
+  downloadFile(content, fileName, contentType) {
+    const a = document.createElement("a");
+    const file = new Blob([content], {type: contentType});
+    a.href = URL.createObjectURL(file);
+    a.download = fileName;
+    a.click();
+  },
+
+  printClientReport() {
+    const c = this.data.clients.find(x => x.id === this.data.selectedClientId);
+    if(!c) return;
+    
+    const cSessions = this.data.sessions.filter(s => s.clientId === c.id).sort((a,b) => b.date.localeCompare(a.date));
+
+    let sessionHtml = '';
+    
+    if(cSessions.length === 0) {
+      sessionHtml = '<div style="padding:20px; color:#666; font-style:italic;">No sessions recorded yet.</div>';
+    } else {
+      cSessions.forEach(s => {
+        let rows = '';
+        s.exercises.forEach(e => {
+          rows += `<tr>
+            <td style="padding:8px; border-bottom:1px solid #eee;"><strong>${escapeHtml(e.name)}</strong></td>
+            <td style="padding:8px; border-bottom:1px solid #eee;">${escapeHtml(e.sets)}</td>
+            <td style="padding:8px; border-bottom:1px solid #eee;">${escapeHtml(e.reps)}</td>
+            <td style="padding:8px; border-bottom:1px solid #eee;">${escapeHtml(e.rpe)}</td>
+          </tr>`;
+        });
+
+        sessionHtml += `
+          <div style="margin-bottom:25px; page-break-inside: avoid; border:1px solid #ddd; border-radius:8px; overflow:hidden;">
+            <div style="background:#f1f5f9; padding:10px 15px; border-bottom:1px solid #ddd; display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="margin:0; font-size:16px; color:#0f1724;">${escapeHtml(s.title)}</h3>
+              <div style="font-size:12px; color:#64748b;">${s.date} ${s.done ? '<span style="color:#16a34a; font-weight:bold; margin-left:5px;">✓ DONE</span>' : ''}</div>
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+              <tr style="text-align:left; color:#64748b;">
+                <th style="padding:8px; width:40%;">Exercise</th>
+                <th style="padding:8px;">Sets</th>
+                <th style="padding:8px;">Reps</th>
+                <th style="padding:8px;">RPE</th>
+              </tr>
+              ${rows}
+            </table>
+          </div>
+        `;
+      });
+    }
+
+    const printContent = `
+      <html>
+      <head>
+        <title>Client Report - ${escapeHtml(c.name)}</title>
+        <style>
+          body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 40px; color: #1e293b; max-width: 800px; margin: 0 auto; }
+          .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #0ea5e9; padding-bottom: 20px; }
+          .quote { font-style: italic; color: #0ea5e9; margin-top: 5px; font-weight: 500; }
+          .meta { display: flex; justify-content: space-between; margin-bottom: 30px; background: #f8fafc; padding: 15px; border-radius: 8px; }
+          .meta-item { text-align: center; }
+          .meta-label { display: block; font-size: 11px; text-transform: uppercase; color: #64748b; letter-spacing: 1px; }
+          .meta-val { font-weight: 700; font-size: 16px; margin-top: 4px; }
+          .notes { background: #fffbeb; border: 1px solid #fcd34d; padding: 15px; border-radius: 8px; margin-bottom: 30px; font-size: 14px; line-height: 1.5; color: #92400e; }
+          .health { background: #fef2f2; border: 1px solid #fca5a5; padding: 15px; border-radius: 8px; margin-bottom: 30px; font-size: 14px; line-height: 1.5; color: #991b1b; }
+          @media print { 
+            body { padding: 0; } 
+            .no-print { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1 style="margin:0; font-size:28px;">${escapeHtml(c.name)}</h1>
+          <div class="quote">"${this.data.currentQuote}"</div>
+        </div>
+
+        <div class="meta">
+          <div class="meta-item"><span class="meta-label">Age</span><div class="meta-val">${c.age || '-'}</div></div>
+          <div class="meta-item"><span class="meta-label">Weight</span><div class="meta-val">${c.weight || '-'}</div></div>
+          <div class="meta-item"><span class="meta-label">Goal</span><div class="meta-val">${c.goal || '-'}</div></div>
+        </div>
+
+        ${c.health ? `<div class="health"><strong>⚠️ Health Conditions:</strong><br>${escapeHtml(c.health)}</div>` : ''}
+        ${c.notes ? `<div class="notes"><strong>Trainer Notes:</strong><br>${escapeHtml(c.notes)}</div>` : ''}
+
+        <h2 style="font-size:18px; border-bottom:1px solid #ddd; padding-bottom:5px; margin-bottom:15px;">Workout History</h2>
+        ${sessionHtml}
+
+        <div style="margin-top:40px; text-align:center; font-size:11px; color:#94a3b8;">
+          Generated by Workout Planner Pro • ${new Date().toLocaleDateString()}
+        </div>
+        <script>
+          window.onload = function() { window.print(); }
+        <\/script>
+      </body>
+      </html>
+    `;
+
+    const win = window.open('', '_blank');
+    if(!win) {
+       alert("Pop-up blocked! Please allow pop-ups to see the PDF.");
+    } else {
+       win.document.write(printContent);
+       win.document.close();
+    }
+  }
+};
+
+// Start App when DOM is ready
+window.addEventListener('DOMContentLoaded', () => {
+  app.init();
+});
+</script>
+</body>
+</html>
